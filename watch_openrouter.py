@@ -61,8 +61,12 @@ def format_model(m):
     )
 
 
-req = urllib.request.urlopen("https://openrouter.ai", timeout=20)
-models = json.loads(req.read().decode())["data"]
+api_req = urllib.request.Request(
+    "https://openrouter.ai",
+    headers={"User-Agent": "Mozilla/5.0 (OpenRouter-Watcher)"},
+)
+with urllib.request.urlopen(api_req, timeout=20) as resp:
+    models = json.loads(resp.read().decode("utf-8"))["data"]
 
 current = {
     m["id"]: m

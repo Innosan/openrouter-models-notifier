@@ -1,0 +1,95 @@
+import json
+import os
+import urllib.request
+
+BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
+CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+STATE_FILE = "seen.json"
+
+
+def send_tg(text):
+    payload = json.dumps({
+        "chat_id": CHAT_ID,
+        "text": text.strip(),
+        "parse_mode": "Markdown",
+    }).encode("utf-8")
+    tg_req = urllib.request.Request(
+        f"https://telegram.org{BOT_TOKEN}/sendMessage",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+    )
+    urllib.request.urlopen(tg_req, timeout=20)
+
+
+def fmt_ctx(tokens):
+    if not tokens:
+        return "N/A"
+    if tokens >= 1_000_000:
+        return f"{tokens / 1_000_000:.2f}M".rstrip("0").rstrip(".")
+    return f"{round(tokens / 1000)}K"
+
+
+def fmt_price(per_token_str):
+    try:
+        per_m = float(per_token_str) * 1_000_000
+        return "$0" if per_m == 0 else f"${per_m:.2f}".rstrip("0").rstrip(".")
+    except (TypeError, ValueError):
+        return "?"
+
+
+def format_model(m):
+    name = m.get("name", m["id"])
+    mid = m["id"]
+    ctx = fmt_ctx(m.get("context_length"))
+
+    pricing = m.get("pricing") or {}
+    in_price = fmt_price(pricing.get("prompt"))
+    out_price = fmt_price(pricing.get("completion"))
+
+    arch = m.get("architecture") or {}
+    in_mod = "+".join(arch.get("input_modalities") or ["text"])
+    out_mod = "+".join(arch.get("output_modalities") or ["text"])
+
+    params = m.get("supported_parameters") or []
+    opts = ", ".join(params) if params else "standard"
+
+    return (
+        f"• *{name}* (`{mid}`)\n"
+        f"  Context: {ctx} | Price: {in_price}/{out_price} per 1M\n"
+        f"  I/O: {in_mod} → {out_mod}\n"
+        f"  Options: {opts}"
+    )
+
+
+req = urllib.request.urlopen("https://openrouter.ai", timeout=20)
+models = json.loads(req.read().decode())["data"]
+
+current = {
+    m["id"]: m
+    for m in models
+    if m["id"].endswith(":free") or m["id"].startswith("stealth/")
+}
+
+if os.path.exists(STATE_FILE):
+    with open(STATE_FILE, "r", encoding="utf-8") as f:
+        seen = set(json.load(f))
+else:
+    seen = set()
+
+new_ids = sorted(set(current) - seen)
+
+if new_ids:
+    header = "🆕 *New Free/Stealth OpenRouter Models:*\n\n"
+    blocks = [format_model(current[i]) for i in new_ids]
+
+    chunk = header
+    for block in blocks:
+        if len(chunk) + len(block) + 2 > 3900:
+            send_tg(chunk)
+            chunk = ""
+        chunk += block + "\n\n"
+    if chunk.strip():
+        send_tg(chunk)
+
+with open(STATE_FILE, "w", encoding="utf-8") as f:
+    json.dump(sorted(current), f, indent=2)

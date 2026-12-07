@@ -2,13 +2,12 @@ import json
 import os
 import urllib.request
 
-BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
-CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+CHAT_ID = os.environ["TELEGRAM_CHAT_ID"].strip()
 STATE_FILE = "seen.json"
 
 OPENROUTER_API = "https://openrouter.ai" + "/api/v1/models"
-TELEGRAM_API = "https://telegram.org" + "/bot" + BOT_TOKEN + "/sendMessage"
-
+TELEGRAM_API = "https://" + "api.telegram.org" + "/bot" + BOT_TOKEN + "/sendMessage"
 
 def send_tg(text):
     payload = json.dumps({
@@ -21,8 +20,8 @@ def send_tg(text):
         data=payload,
         headers={"Content-Type": "application/json"},
     )
-    urllib.request.urlopen(tg_req, timeout=20)
-
+    with urllib.request.urlopen(tg_req, timeout=20) as r:
+        print("Telegram status:", r.status, r.read().decode("utf-8"))
 
 def fmt_ctx(tokens):
     if not tokens:
@@ -31,7 +30,6 @@ def fmt_ctx(tokens):
         return f"{tokens / 1_000_000:.2f}M".rstrip("0").rstrip(".")
     return f"{round(tokens / 1000)}K"
 
-
 def fmt_price(per_token_str):
     try:
         per_m = float(per_token_str) * 1_000_000
@@ -39,9 +37,18 @@ def fmt_price(per_token_str):
     except (TypeError, ValueError):
         return "?"
 
+def is_free_or_stealth(m):
+    mid = m.get("id", "")
+    if mid.endswith(":free") or mid.startswith("stealth/"):
+        return True
+    pricing = m.get("pricing") or {}
+    try:
+        return float(pricing.get("prompt", -1)) == 0 and float(pricing.get("completion", -1)) == 0
+    except (TypeError, ValueError):
+        return False
 
 def format_model(m):
-    name = m.get("name", m["id"])
+    name = m.get("name", m["id"]).replace("*", "").replace("_", "-")
     mid = m["id"]
     ctx = fmt_ctx(m.get("context_length"))
 
@@ -59,10 +66,9 @@ def format_model(m):
     return (
         f"• *{name}* (`{mid}`)\n"
         f"  Context: {ctx} | Price: {in_price}/{out_price} per 1M\n"
-        f"  I/O: {in_mod} → {out_mod}\n"
+        f"  I/O: {in_mod} -> {out_mod}\n"
         f"  Options: {opts}"
     )
-
 
 api_req = urllib.request.Request(
     OPENROUTER_API,
@@ -71,11 +77,8 @@ api_req = urllib.request.Request(
 with urllib.request.urlopen(api_req, timeout=20) as resp:
     models = json.loads(resp.read().decode("utf-8"))["data"]
 
-current = {
-    m["id"]: m
-    for m in models
-    if m["id"].endswith(":free") or m["id"].startswith("stealth/")
-}
+current = {m["id"]: m for m in models if is_free_or_stealth(m)}
+print(f"Found {len(current)} matching models:", list(current.keys()))
 
 if os.path.exists(STATE_FILE):
     with open(STATE_FILE, "r", encoding="utf-8") as f:
@@ -84,6 +87,7 @@ else:
     seen = set()
 
 new_ids = sorted(set(current) - seen)
+print(f"New models to notify: {len(new_ids)}")
 
 if new_ids:
     header = "🆕 *New Free/Stealth OpenRouter Models:*\n\n"

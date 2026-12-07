@@ -1,0 +1,17 @@
+[
+  "google/gemma-4-26b-a4b-it:free",
+  "google/gemma-4-31b-it:free",
+  "google/lyria-3-clip-preview",
+  "google/lyria-3-pro-preview",
+  "liquid/lfm-3-1.7b:free",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "openrouter/free",
+  "particle-ai/particle-1:free",
+  "recursive/flint-v1.1:free",
+  "scaledown/toolcall:free",
+  "stealth/tinsel-alpha",
+  "~recursive/flint-latest:free"
+]

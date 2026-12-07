@@ -6,6 +6,9 @@ BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 STATE_FILE = "seen.json"
 
+OPENROUTER_API = "https://openrouter.ai" + "/api/v1/models"
+TELEGRAM_API = "https://telegram.org" + "/bot" + BOT_TOKEN + "/sendMessage"
+
 
 def send_tg(text):
     payload = json.dumps({
@@ -14,7 +17,7 @@ def send_tg(text):
         "parse_mode": "Markdown",
     }).encode("utf-8")
     tg_req = urllib.request.Request(
-        f"https://telegram.org{BOT_TOKEN}/sendMessage",
+        TELEGRAM_API,
         data=payload,
         headers={"Content-Type": "application/json"},
     )
@@ -62,7 +65,7 @@ def format_model(m):
 
 
 api_req = urllib.request.Request(
-    "https://openrouter.ai",
+    OPENROUTER_API,
     headers={"User-Agent": "Mozilla/5.0 (OpenRouter-Watcher)"},
 )
 with urllib.request.urlopen(api_req, timeout=20) as resp:

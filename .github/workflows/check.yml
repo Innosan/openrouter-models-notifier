@@ -1,0 +1,30 @@
+name: Check OpenRouter Models
+
+on:
+  schedule:
+    # Runs every 30 minutes (change to */15 if using a Public repo)
+    - cron: '0 1-23 * * *'
+  workflow_dispatch: # Lets you click "Run workflow" manually to test
+
+permissions:
+  contents: write # Allows the workflow to save seen.json back to your repo
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run OpenRouter watcher
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 watch_openrouter.py
+
+      - name: Save updated seen.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add seen.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update seen models" && git push)

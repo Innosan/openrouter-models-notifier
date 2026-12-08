@@ -4,6 +4,7 @@
   "google/lyria-3-clip-preview",
   "google/lyria-3-pro-preview",
   "liquid/lfm-3-1.7b:free",
+  "meta/muse-ember-1.1:free",
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
   "nvidia/nemotron-3-ultra-550b-a55b:free",
   "nvidia/nemotron-3.5-lightning:free",
@@ -12,6 +13,5 @@
   "particle-ai/particle-1:free",
   "recursive/flint-v1.1:free",
   "scaledown/toolcall:free",
-  "stealth/tinsel-alpha",
   "~recursive/flint-latest:free"
 ]

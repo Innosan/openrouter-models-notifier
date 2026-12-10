@@ -10,7 +10,6 @@
   "nvidia/nemotron-3.5-lightning:free",
   "nvidia/nemotron-3.5-super-vl:free",
   "openrouter/free",
-  "particle-ai/particle-1:free",
   "recursive/flint-v1.1:free",
   "scaledown/toolcall:free",
   "~recursive/flint-latest:free"

@@ -12,5 +12,7 @@
   "openrouter/free",
   "recursive/flint-v1.1:free",
   "scaledown/toolcall:free",
-  "~recursive/flint-latest:free"
+  "z-ai/glm-5.3:free",
+  "~recursive/flint-latest:free",
+  "~z-ai/glm-latest:free"
 ]
